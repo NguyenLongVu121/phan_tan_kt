@@ -1,0 +1,19 @@
+## .NET build & IDE artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+publish/
+artifacts/
+
+## Environment & secrets
+.env
+*.local.json
+appsettings.*.local.json
+
+## OS files
+.DS_Store
+Thumbs.db
