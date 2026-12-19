@@ -1,10 +1,11 @@
+using LibraryApi.Messaging;
 using LibraryApi.Models;
 using LibraryApi.Repositories;
 
 namespace LibraryApi.Endpoints;
 
 /// <summary>
-/// Định nghĩa Minimal API endpoint cho chức năng 3: Gửi yêu cầu đặt mượn sách.
+/// Định nghĩa Minimal API endpoint cho chức năng 3 (gửi yêu cầu đặt mượn) và chức năng 4 (đưa yêu cầu vào RabbitMQ).
 /// </summary>
 public static class ReservationEndpoints
 {
@@ -16,6 +17,7 @@ public static class ReservationEndpoints
             CreateReservationRequest request,
             IBookRepository bookRepository,
             IReservationRepository reservationRepository,
+            IReservationPublisher reservationPublisher,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
@@ -51,14 +53,31 @@ public static class ReservationEndpoints
 
             var created = await reservationRepository.CreateAsync(reservation, cancellationToken);
 
+            var queued = await reservationPublisher.PublishAsync(
+                new ReservationRequestedMessage(
+                    ReservationId: created.Id,
+                    UserId: created.UserId,
+                    BookId: created.BookId,
+                    RequestedAt: created.CreatedAt),
+                cancellationToken);
+
             logger.LogInformation(
-                "Đã tạo yêu cầu đặt mượn Id = {ReservationId} với trạng thái {Status} cho sách {BookId} ({Title}).",
+                "Đã tạo yêu cầu đặt mượn Id = {ReservationId} (Status = {Status}, Queued = {Queued}) cho sách {BookId} ({Title}).",
                 created.Id,
                 created.Status,
+                queued,
                 book.Id,
                 book.Title);
 
-            return Results.Created($"/reservations/{created.Id}", created);
+            return Results.Created($"/reservations/{created.Id}", new
+            {
+                created.Id,
+                created.UserId,
+                created.BookId,
+                created.Status,
+                created.CreatedAt,
+                Queued = queued
+            });
         });
 
         return app;
