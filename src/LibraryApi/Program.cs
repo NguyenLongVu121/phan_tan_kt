@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using LibraryApi.Data;
 using LibraryApi.Endpoints;
 using LibraryApi.Messaging;
 using LibraryApi.Repositories;
@@ -13,11 +14,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<RabbitMqOptions>(
     builder.Configuration.GetSection(RabbitMqOptions.SectionName));
 
-builder.Services.AddSingleton<IBookRepository, InMemoryBookRepository>();
-builder.Services.AddSingleton<IReservationRepository, InMemoryReservationRepository>();
+builder.Services.AddSingleton<IBookRepository, SqliteBookRepository>();
+builder.Services.AddSingleton<IReservationRepository, SqliteReservationRepository>();
 builder.Services.AddSingleton<IReservationPublisher, RabbitMqReservationPublisher>();
 
 var app = builder.Build();
+
+var connectionString = app.Configuration.GetConnectionString("LibraryDb")
+    ?? throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:LibraryDb.");
+await SqliteDbInitializer.InitializeAsync(connectionString);
 
 app.MapBookEndpoints();
 app.MapReservationEndpoints();
