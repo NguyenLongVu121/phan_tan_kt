@@ -21,6 +21,13 @@ public sealed record CreateReservationRequest(
 );
 
 /// <summary>
+/// Dữ liệu đầu vào khi cập nhật trạng thái yêu cầu đặt mượn sách.
+/// </summary>
+public sealed record UpdateReservationStatusRequest(
+    ReservationStatus Status
+);
+
+/// <summary>
 /// Thông tin yêu cầu đặt mượn sách trong hệ thống.
 /// </summary>
 public sealed record Reservation(

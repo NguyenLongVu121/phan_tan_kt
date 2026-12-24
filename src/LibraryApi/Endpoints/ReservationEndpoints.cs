@@ -5,7 +5,7 @@ using LibraryApi.Repositories;
 namespace LibraryApi.Endpoints;
 
 /// <summary>
-/// Định nghĩa Minimal API endpoint cho chức năng 3 (gửi yêu cầu đặt mượn) và chức năng 4 (đưa yêu cầu vào RabbitMQ).
+/// Định nghĩa Minimal API endpoint cho chức năng 3 (gửi yêu cầu), 4 (đưa vào RabbitMQ) và 6 (cập nhật trạng thái).
 /// </summary>
 public static class ReservationEndpoints
 {
@@ -78,6 +78,44 @@ public static class ReservationEndpoints
                 created.CreatedAt,
                 Queued = queued
             });
+        });
+
+        group.MapPatch("/{id:guid}/status", async (
+            Guid id,
+            UpdateReservationStatusRequest request,
+            IReservationRepository reservationRepository,
+            ILoggerFactory loggerFactory,
+            CancellationToken cancellationToken) =>
+        {
+            var logger = loggerFactory.CreateLogger("LibraryApi.ReservationEndpoints");
+            logger.LogInformation(
+                "Yêu cầu cập nhật trạng thái đặt mượn Id = {ReservationId} -> {NewStatus}",
+                id,
+                request.Status);
+
+            var result = await reservationRepository.UpdateStatusAsync(id, request.Status, cancellationToken);
+
+            if (!result.Found)
+            {
+                logger.LogWarning("Không tìm thấy yêu cầu đặt mượn Id = {ReservationId} để cập nhật.", id);
+                return Results.NotFound(new { message = result.ErrorMessage });
+            }
+
+            if (!result.Success)
+            {
+                logger.LogWarning(
+                    "Cập nhật trạng thái thất bại cho Id = {ReservationId}: {Error}",
+                    id,
+                    result.ErrorMessage);
+                return Results.BadRequest(new { message = result.ErrorMessage });
+            }
+
+            logger.LogInformation(
+                "Đã cập nhật trạng thái đặt mượn Id = {ReservationId} thành {Status}.",
+                id,
+                result.Reservation!.Status);
+
+            return Results.Ok(result.Reservation);
         });
 
         return app;

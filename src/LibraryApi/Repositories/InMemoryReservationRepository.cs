@@ -16,4 +16,20 @@ public sealed class InMemoryReservationRepository : IReservationRepository
         _reservations[reservation.Id] = reservation;
         return Task.FromResult(reservation);
     }
+
+    public Task<ReservationStatusUpdateResult> UpdateStatusAsync(
+        Guid id,
+        ReservationStatus newStatus,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_reservations.TryGetValue(id, out var current))
+        {
+            return Task.FromResult(new ReservationStatusUpdateResult(false, false, $"Không tìm thấy yêu cầu đặt mượn {id}.", null));
+        }
+
+        var updated = current with { Status = newStatus };
+        _reservations[id] = updated;
+        return Task.FromResult(new ReservationStatusUpdateResult(true, true, null, updated));
+    }
 }
